@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ticket Verification</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  
+  <style>
+    :root {
+      --primary: #2563eb;
+      --secondary: #64748b;
+      --success: #10b981;
+      --danger: #ef4444;
+      --dark: #0f172a;
+      --light: #f8fafc;
+    }
+    
+    body {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      overflow: hidden;
+    }
+    
+    .navbar {
+      backdrop-filter: blur(10px);
+      background: rgba(15, 23, 42, 0.85) !important;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    .navbar-brand {
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      font-size: 1.25rem;
+    }
+    
+    .nav-link {
+      font-weight: 500;
+      transition: all 0.2s;
+      border-radius: 6px;
+      margin: 0 0.25rem;
+    }
+    
+    .nav-link:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+    
+    .nav-link.active {
+      background: rgba(255, 255, 255, 0.15);
+      color: white !important;
+    }
+    
+    .main-container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 1.5rem;
+      height: calc(100vh - 56px);
+      overflow-y: auto;
+    }
+    
+    .welcome-section {
+      background: white;
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+    
+    .welcome-section h1 {
+      font-weight: 700;
+      font-size: 1.5rem;
+      color: var(--dark);
+      margin-bottom: 0.25rem;
+    }
+    
+    .welcome-section p {
+      color: var(--secondary);
+      margin: 0;
+      font-size: 0.9rem;
+    }
+    
+    .btn-outline-light {
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      transition: all 0.2s;
+    }
+    
+    .btn-outline-light:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: white;
+    }
+    
+    .verification-card {
+      background: white;
+      border-radius: 12px;
+      padding: 2rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+    
+    .form-label {
+      font-weight: 600;
+      color: var(--dark);
+      margin-bottom: 0.5rem;
+    }
+    
+    .form-control {
+      border-radius: 8px;
+      border: 2px solid #e2e8f0;
+      padding: 0.75rem;
+      font-size: 1rem;
+      transition: all 0.2s;
+    }
+    
+    .form-control:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+    
+    .btn-primary {
+      background: var(--primary);
+      border: none;
+      border-radius: 8px;
+      padding: 0.75rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    
+    .btn-primary:hover {
+      background: #1d4ed8;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    }
+    
+    .result-card {
+      margin-top: 1.5rem;
+      padding: 1.5rem;
+      border-radius: 12px;
+      display: none;
+    }
+    
+    .result-card.success {
+      background: #d1fae5;
+      border: 2px solid var(--success);
+    }
+    
+    .result-card.error {
+      background: #fee2e2;
+      border: 2px solid var(--danger);
+    }
+    
+    .result-card h4 {
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+    }
+    
+    .result-card p {
+      margin: 0.25rem 0;
+    }
+  </style>
+</head>
+
+<body>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  // Initialize Supabase client
+  const supabaseUrl = 'https://qoronghxfdamvuxmbjqx.supabase.co';
+  const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFvcm9uZ2h4ZmRhbXZ1eG1ianF4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjAzMTA3NjksImV4cCI6MjA3NTg4Njc2OX0.YJqas5o80oWwfzkpbTQ3ci6CxTuQ_nkOobV6sg0NMXg';
+  const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+  // Session protection
+  if (!localStorage.getItem("admin_session")) {
+    window.location.href = "login.html";
+  }
+
+  function logout() {
+    localStorage.removeItem("admin_session");
+    window.location.href = "login.html";
+  }
+
+  // Set active nav link
+  function setActiveNav() {
+    const currentPage = window.location.pathname.split('/').pop() || 'dashboard.html';
+    document.querySelectorAll('.navbar-nav .nav-link').forEach(link => {
+      link.classList.remove('active');
+      if (link.getAttribute('href') === currentPage) {
+        link.classList.add('active');
+      }
+    });
+  }
+
+  // Check ticket function
+  async function checkTicket() {
+    const ticketInput = document.getElementById('ticketInput').value.trim();
+    const resultCard = document.getElementById('resultCard');
+    
+    if (!ticketInput) {
+      showResult('error', 'Please enter a ticket number');
+      return;
+    }
+
+    try {
+      // Search in regular_bookings
+      const { data: regularData, error: regularError } = await supabase
+        .from('regular_bookings')
+        .select('id, event_date, num_guests, status, customers(full_name, email)')
+        .eq('id', ticketInput)
+        .single();
+
+      if (regularData) {
+        showResult('success', 'Ticket Valid', regularData, 'Regular');
+        return;
+      }
+
+      // Search in vip_bookings
+      const { data: vipData, error: vipError } = await supabase
+        .from('vip_bookings')
+        .select('id, event_date, num_guests, status, customers(full_name, email)')
+        .eq('id', ticketInput)
+        .single();
+
+      if (vipData) {
+        showResult('success', 'Ticket Valid', vipData, 'VIP');
+        return;
+      }
+
+      // If not found in either table
+      showResult('error', 'Ticket not found or invalid');
+    } catch (error) {
+      console.error('Error checking ticket:', error);
+      showResult('error', 'Error verifying ticket. Please try again.');
+    }
+  }
+
+  function showResult(type, message, data = null, bookingType = null) {
+    const resultCard = document.getElementById('resultCard');
+    resultCard.className = `result-card ${type}`;
+    
+    if (type === 'success' && data) {
+      resultCard.innerHTML = `
+        <h4>✅ ${message}</h4>
+        <p><strong>Booking Type:</strong> ${bookingType}</p>
+        <p><strong>Customer:</strong> ${data.customers?.full_name || 'N/A'}</p>
+        <p><strong>Email:</strong> ${data.customers?.email || 'N/A'}</p>
+        <p><strong>Event Date:</strong> ${data.event_date}</p>
+        <p><strong>Guests:</strong> ${data.num_guests}</p>
+        <p><strong>Status:</strong> <span class="badge bg-${data.status === 'paid' ? 'success' : 'warning'}">${data.status}</span></p>
+      `;
+    } else if (type === 'error') {
+      resultCard.innerHTML = `
+        <h4>❌ ${message}</h4>
+        <p>Please check the ticket number and try again.</p>
+      `;
+    }
+    
+    resultCard.style.display = 'block';
+  }
+
+  // Load on page load
+  document.addEventListener('DOMContentLoaded', () => {
+    setActiveNav();
+    
+    // Add enter key listener
+    document.getElementById('ticketInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        checkTicket();
+      }
+    });
+  });
+</script>
+
+<nav class="navbar navbar-expand-lg navbar-dark">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="dashboard.html">✨ Admin Panel</a>
+    
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item">
+          <a class="nav-link" href="dashboard.html">Dashboard</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link active" href="ticket-check.html">Verify Ticket</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="view-booking.html">View Bookings</a>
+        </li>
+      </ul>
+      
+      <button onclick="logout()" class="btn btn-outline-light btn-sm">Logout</button>
+    </div>
+  </div>
+</nav>
+
+<div class="main-container">
+  <div class="welcome-section">
+    <h1>Verify Ticket 🎫</h1>
+    <p>Enter a ticket number to verify booking details and status.</p>
+  </div>
+
+  <div class="verification-card">
+    <label class="form-label">Enter Ticket Number</label>
+    <input type="text" class="form-control" placeholder="TICKET-XXXX" id="ticketInput">
+    
+    <button class="btn btn-primary mt-3 w-100" onclick="checkTicket()">Check Ticket</button>
+    
+    <div id="resultCard" class="result-card"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
